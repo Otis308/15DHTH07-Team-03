@@ -1,0 +1,26 @@
+# Môi trường Python 3.8 (CUDA 11.7) cho HR-07 Humanoid-Gym, Kaggle Ubuntu 24.04
+# Cài torch bằng:  pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu117
+torch==1.13.1+cu117
+torchvision==0.14.1+cu117
+torchaudio==0.13.1
+numpy==1.23.5
+mujoco==2.3.6
+mujoco-python-viewer
+imageio
+imageio-ffmpeg
+pyopengl
+pyopengl-accelerate
+ninja
+tqdm
+tensorboard
+pyyaml
+matplotlib
+opencv-python
+scipy
+pandas
+tabulate
+# Isaac Gym Preview 4 (tải từ NVIDIA, không có trên PyPI):  pip install -e isaacgym/python
+# Repo gốc: https://github.com/roboterax/humanoid-gym  (commit ae46e20):  pip install -e .
+#
+# TODO (chạy trên Kaggle, sau khi đã cài xong, dán kết quả thay cho các dòng chưa ghim ở trên):
+#   /kaggle/working/venv38/bin/pip freeze | grep -iE "^(mujoco-python-viewer|imageio|imageio-ffmpeg|pyopengl|pyopengl-accelerate|ninja|tqdm|tensorboard|pyyaml|matplotlib|opencv-python|scipy|pandas|tabulate)=="

@@ -1,0 +1,19 @@
+{
+  "_ghi_chu": "File chi mo ta cau hinh, KHONG script nao doc. Gia tri thuc te nam trong scripts/run_v4.py va scripts/sim2sim_eval.py.",
+  "task": "humanoid_ppo",
+  "num_envs": 4096,
+  "max_iterations": 100,
+  "headless": true,
+  "graphics_device_id": -1,
+  "env_cfg_overrides": {
+    "terrain.mesh_type": "plane",
+    "terrain.curriculum": false,
+    "sim.physx.default_buffer_size_multiplier": 2.0
+  },
+  "sim2sim_eval_cfg": {
+    "sim_duration_s": 8.0,
+    "dt": 0.001,
+    "decimation": 10,
+    "cmd_vx": 0.4
+  }
+}

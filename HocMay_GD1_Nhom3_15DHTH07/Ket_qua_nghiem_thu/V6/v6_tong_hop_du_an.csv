@@ -1,0 +1,37 @@
+﻿giai_doan,cau_hinh,trang_thai,sai_so_vx,thoi_gian_song_s
+V3,MuJoCo - mặt phẳng,Thanh cong,0.0491,8.0
+V3,MuJoCo - địa hình,Thanh cong,0.1939,8.0
+V3,Isaac Gym - mặt phẳng,Thanh cong,0.1191,8.0
+V3,Isaac Gym - địa hình,Thanh cong,0.0712,8.0
+V4,seed1_flat,Thanh cong,0.303,8.0
+V4,seed1_terrain,Nga,,1.33
+V4,seed2_flat,Thanh cong,0.1005,8.0
+V4,seed2_terrain,Nga,,1.66
+V4,seed3_flat,Thanh cong,0.2156,8.0
+V4,seed3_terrain,Nga,,2.35
+V5,khoi_luong_-40%,Thanh cong,0.0696,8.0
+V5,khoi_luong_-30%,Thanh cong,0.052,8.0
+V5,khoi_luong_-20%,Thanh cong,0.032,8.0
+V5,khoi_luong_-10%,Thanh cong,0.0206,8.0
+V5,khoi_luong_0%,Thanh cong,0.0181,8.0
+V5,khoi_luong_10%,Thanh cong,0.0192,8.0
+V5,khoi_luong_20%,Thanh cong,0.0211,8.0
+V5,khoi_luong_30%,Thanh cong,0.0321,8.0
+V5,khoi_luong_40%,Thanh cong,0.0622,8.0
+V5,khoi_luong_50%,Thanh cong,0.1364,8.0
+V5,ma_sat_-80%,Nga,,5.99
+V5,ma_sat_-70%,Thanh cong,0.0425,8.0
+V5,ma_sat_-50%,Thanh cong,0.0318,8.0
+V5,ma_sat_-30%,Thanh cong,0.0202,8.0
+V5,ma_sat_-15%,Thanh cong,0.0176,8.0
+V5,ma_sat_0%,Thanh cong,0.0181,8.0
+V5,ma_sat_15%,Thanh cong,0.0175,8.0
+V5,ma_sat_30%,Thanh cong,0.0171,8.0
+V5,ma_sat_50%,Thanh cong,0.0159,8.0
+V5,tre_dieu_khien_0 buoc,Thanh cong,0.0181,8.0
+V5,tre_dieu_khien_1 buoc,Thanh cong,0.0271,8.0
+V5,tre_dieu_khien_2 buoc,Thanh cong,0.0528,8.0
+V5,tre_dieu_khien_3 buoc,Thanh cong,0.1068,8.0
+V5,tre_dieu_khien_4 buoc,Thanh cong,0.273,8.0
+V5,tre_dieu_khien_5 buoc,Thanh cong,0.4271,8.0
+V5,tre_dieu_khien_6 buoc,Nga,,5.04
