@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DA-14 · Bảy giống đậu khô: Tâm trung bình hay Medoid?</title>
+<link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="brand-badge">DA-14</span>
+    <div class="topbar-title">
+      <strong>Bảy giống đậu khô: Tâm trung bình hay Medoid?</strong>
+      <span class="topbar-sub">Học máy · Lớp 15DHTH07 · Nhóm 03</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Đang kết nối…</span></span>
+    <button class="btn-ghost" id="btnQuickHelp" type="button">Giải thích nhanh</button>
+    <a class="btn-ghost" href="/docs" target="_blank" rel="noopener">API</a>
+  </div>
+</header>
+
+<div class="quickhelp-overlay" id="quickHelpOverlay" hidden>
+  <div class="quickhelp-pop" role="dialog" aria-label="Giải thích nhanh">
+    <button class="quickhelp-close" id="quickHelpClose" type="button" aria-label="Đóng">×</button>
+    <h3>Gom cụm so với Phân lớp</h3>
+    <p>Gom cụm (K-Means, K-Medoids) không biết tên giống thật, chỉ nhóm hạt gần nhau. Phân lớp (Random Forest) được học trực tiếp từ nhãn giống thật — luôn chính xác hơn, dùng làm mốc trần tham chiếu.</p>
+    <h3>Tâm ảo (+) và Medoid thật (◉)</h3>
+    <p>K-Means lấy trung bình cộng tọa độ các hạt trong cụm làm tâm — tâm (+) có thể là một điểm ảo không trùng hạt nào. K-Medoids (PAM) luôn chọn một hạt đậu thật trong dữ liệu làm đại diện — medoid (◉) có 16 số đo thật, xem được tận mắt.</p>
+    <h3>PCA, ARI và Hệ số bóng</h3>
+    <p>PCA nén 16 số đo về còn d trục vẫn giữ phần lớn phương sai. ARI (0–1) đo độ khớp giữa cụm tìm được và 7 giống thật. Hệ số bóng (Silhouette, -1–1) đo cụm có tách bạch và chặt hay không, không cần biết nhãn thật.</p>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button class="navtab is-active" data-tab="playground" type="button">Playground tương tác</button>
+  <button class="navtab" data-tab="data" type="button">Dữ liệu</button>
+  <button class="navtab" data-tab="train" type="button">Thử nghiệm &amp; Huấn luyện</button>
+  <button class="navtab" data-tab="report" type="button">Báo cáo thực nghiệm</button>
+</nav>
+
+<main class="main-area">
+
+<!-- ========================= TAB 1: PLAYGROUND ========================= -->
+<section class="tabpanel is-active" id="tab-playground">
+
+  <div class="card controlbar">
+    <label class="ctl">
+      <span>Số cụm <b id="pgKLabel">k = 7</b></span>
+      <input type="range" id="pgK" min="2" max="12" step="1" value="7" />
+    </label>
+    <label class="ctl">
+      <span>Số chiều PCA <b id="pgDLabel">d = 16</b></span>
+      <input type="range" id="pgD" min="2" max="16" step="1" value="16" />
+    </label>
+    <label class="ctl-switch">
+      <input type="checkbox" id="pgStd" checked />
+      <span>Chuẩn hóa Z-score</span>
+    </label>
+    <label class="ctl-switch ctl-switch-danger">
+      <input type="checkbox" id="pgOutlier" />
+      <span>Tiêm ngoại lai 1%</span>
+    </label>
+    <button class="btn-outline" id="pgReset" type="button">Đặt lại</button>
+    <span class="ctl-metric" id="pgCenterShift">Lệch tâm (+): 0,00 σ</span>
+  </div>
+  <p class="inline-note" id="pgStdNote" hidden>Đang tắt chuẩn hóa — cụm bị chi phối chủ yếu bởi diện tích (Area).</p>
+
+  <div class="scatter-grid">
+    <div class="card scatter-card">
+      <div class="scatter-head">
+        <span>K-Means — Tâm trung bình ảo (+)</span>
+        <span class="pill pill-km" id="pgAriKm">ARI = —</span>
+      </div>
+      <canvas id="pgCanvasKm"></canvas>
+    </div>
+    <div class="card scatter-card">
+      <div class="scatter-head">
+        <span>K-Medoids (PAM) — Hạt mẫu thật (◉)</span>
+        <span class="pill pill-pam" id="pgAriPam">ARI = —</span>
+      </div>
+      <canvas id="pgCanvasPam"></canvas>
+      <span class="scatter-hint">Bấm điểm ◉ để xem 16 số đo</span>
+    </div>
+  </div>
+
+  <div class="legend-row">
+    <button class="chip chip-all is-active" id="pgLegendAll" type="button">Tất cả</button>
+    <span id="pgLegend"></span>
+    <span class="legend-spacer"></span>
+    <span class="zoom-info" id="pgZoomInfo">Zoom: 1,0×</span>
+    <button class="btn-text" id="pgResetView" type="button">Đặt lại khung nhìn</button>
+  </div>
+
+  <div class="card subtabs-card">
+    <div class="subtabs-row">
+      <button class="subtab is-active" data-subtab="curve" type="button">Đường cong theo k (ARI &amp; Hệ số bóng)</button>
+      <button class="subtab" data-subtab="pca" type="button">Phân tích PCA (d)</button>
+    </div>
+
+    <div class="subtab-body is-active" data-subtab-body="curve">
+      <div class="subtab-toolbar">
+        <button class="btn-toggle" id="pgBandsToggle" type="button" aria-pressed="false">Hiện dải ± SD</button>
+      </div>
+      <div class="chart-wrap chart-wrap-wide"><canvas id="cPgCurve"></canvas></div>
+    </div>
+
+    <div class="subtab-body" data-subtab-body="pca">
+      <div class="kpi-row kpi-row-flat">
+        <div class="kpi-flat"><span class="kpi-label">Phương sai giữ lại</span><span class="kpi-value" id="pgKpiVar">—</span></div>
+        <div class="kpi-flat"><span class="kpi-label">Lỗi dựng ngược MSE (Test)</span><span class="kpi-value" id="pgKpiMse">—</span></div>
+        <div class="kpi-flat"><span class="kpi-label">Mốc 80 / 90 / 95 / 99%</span><span class="kpi-value" id="pgKpiMoc">—</span></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-wrap"><div class="chart-title">Phổ phương sai tích lũy PCA</div><canvas id="cPgVariance"></canvas></div>
+        <div class="chart-wrap"><div class="chart-title">ARI theo số chiều PCA giữ lại d (Sạch vs 1% Ngoại lai)</div><canvas id="cPgPerf"></canvas></div>
+      </div>
+      <div class="table-wrap">
+        <div class="chart-title">Bảng trọng số (Loadings) 16 đặc trưng</div>
+        <table class="data-table sticky-first">
+          <thead><tr id="pgLoadHead"></tr></thead>
+          <tbody id="pgLoadBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <aside class="drawer" id="pgDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-title" id="pgDrawerTitle">Medoid M1</div>
+        <div class="drawer-sub" id="pgDrawerSub"></div>
+      </div>
+      <button class="drawer-close" id="pgDrawerClose" type="button" aria-label="Đóng">×</button>
+    </div>
+    <div class="drawer-nav" id="pgDrawerNav"></div>
+    <table class="drawer-table">
+      <tbody id="pgDrawerTable"></tbody>
+    </table>
+  </aside>
+  <div class="drawer-overlay" id="pgDrawerOverlay" hidden></div>
+
+</section>
+
+<!-- ========================= TAB 2: DỮ LIỆU ========================= -->
+<section class="tabpanel" id="tab-data">
+
+  <div class="kpi-row">
+    <div class="card kpi"><span class="kpi-label">Tổng số hạt</span><span class="kpi-value" id="dlRows">—</span></div>
+    <div class="card kpi"><span class="kpi-label">Đặc trưng số</span><span class="kpi-value">16</span><span class="kpi-sub">12 số đo + 4 ShapeFactor</span></div>
+    <div class="card kpi"><span class="kpi-label">Ô khuyết · Trùng lặp</span><span class="kpi-value" id="dlMissingDup">—</span></div>
+    <div class="card kpi"><span class="kpi-label">Đa cộng tuyến</span><span class="kpi-value" id="dlCorr">—</span><span class="kpi-sub" id="dlCond"></span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-title">Phân bố 7 giống đậu</div>
+      <div class="chart-wrap"><canvas id="cDlClassDist"></canvas></div>
+      <p class="inline-note" id="dlDistNote"></p>
+    </div>
+    <div class="card">
+      <div class="chart-title">Kiểm kê thang đo 16 đặc trưng</div>
+      <div class="table-wrap table-wrap-scroll">
+        <table class="data-table">
+          <thead><tr><th>Đặc trưng</th><th>Tên tiếng Việt</th><th>Đơn vị</th><th>Min</th><th>Max</th><th>Khuyết</th></tr></thead>
+          <tbody id="dlFeatTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-toolbar">
+      <div class="chart-title">7 mẫu đại diện từ tập huấn luyện</div>
+      <div class="table-toolbar-actions">
+        <button class="btn-text" id="dlSampleToggle" type="button">Xem đủ 16 cột</button>
+        <button class="btn-outline" id="dlSampleReload" type="button">Tải lại mẫu</button>
+      </div>
+    </div>
+    <div class="table-wrap table-wrap-scroll">
+      <table class="data-table">
+        <thead><tr id="dlSampleHead"></tr></thead>
+        <tbody id="dlSampleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <details class="card accordion">
+    <summary>Phương pháp &amp; Quy trình chống rò rỉ dữ liệu (5 bước)</summary>
+    <ol class="pipeline-list">
+      <li>Nạp &amp; kiểm kê dữ liệu thô</li>
+      <li>Chia 80/20 Train/Test TRƯỚC khi xử lý</li>
+      <li>Chuẩn hóa Z-score và khớp PCA CHỈ trên tập Train</li>
+      <li>Gom cụm PAM và K-Means trên không gian đã chuẩn hóa</li>
+      <li>Kiểm chứng kết quả trên tập Test giữ riêng, chưa từng thấy</li>
+    </ol>
+  </details>
+
+</section>
+
+<!-- ========================= TAB 3: THỬ NGHIỆM & HUẤN LUYỆN ========================= -->
+<section class="tabpanel" id="tab-train">
+
+  <div class="subtabs-row subtabs-row-top">
+    <button class="subtab is-active" data-subtab2="predict" type="button">Thử 1 hạt mẫu</button>
+    <button class="subtab" data-subtab2="train" type="button">Huấn luyện trực tiếp</button>
+  </div>
+
+  <div class="subtab-body is-active" data-subtab2-body="predict">
+    <div class="card controlbar">
+      <label class="ctl-inline">
+        <span>Chỉ số mẫu (tập test)</span>
+        <input type="number" id="trSampleIdx" min="0" value="0" />
+      </label>
+      <button class="btn-outline" id="trLoadSample" type="button">Nạp mẫu</button>
+      <button class="btn-outline" id="trRandomSample" type="button">Chọn ngẫu nhiên</button>
+      <button class="btn-primary" id="trRunPredict" type="button">Chạy suy luận &amp; So sánh</button>
+    </div>
+
+    <div class="card">
+      <div class="model-checks" id="trModelChecks">
+        <label><input type="checkbox" value="pam_16d" checked /> PAM 16D</label>
+        <label><input type="checkbox" value="kmeans_16d" checked /> K-Means 16D</label>
+        <label><input type="checkbox" value="pam_pca7" checked /> PCA d=7 + PAM</label>
+        <label><input type="checkbox" value="pam_pca4" checked /> PCA d=4 + PAM</label>
+        <label><input type="checkbox" value="baseline_raw" checked /> Baseline chưa chuẩn hóa</label>
+        <label><input type="checkbox" value="rf_sklearn" checked /> Random Forest</label>
+      </div>
+      <details class="accordion accordion-sub">
+        <summary>Tự sửa 16 thông số hình học đầu vào</summary>
+        <div class="feat-form" id="trFeatForm"></div>
+      </details>
+      <div class="info-strip">
+        <span>Nhãn giống thật của mẫu: <span class="chip-inline" id="trTrueLabel">—</span></span>
+        <span>Tọa độ PCA 2D: <span id="trPcaCoord">—</span></span>
+      </div>
+    </div>
+
+    <div class="result-grid" id="trResultsGrid"></div>
+  </div>
+
+  <div class="subtab-body" data-subtab2-body="train">
+    <div class="card controlbar">
+      <label class="ctl-inline">
+        <span>Thuật toán</span>
+        <select id="trainAlgo">
+          <option value="pam">K-Medoids (PAM)</option>
+          <option value="kmeans">K-Means</option>
+        </select>
+      </label>
+      <label class="ctl-inline"><span>Số cụm k</span><input type="number" id="trainK" min="2" max="15" value="7" /></label>
+      <label class="ctl-inline"><span>Số chiều PCA d</span><input type="number" id="trainD" min="2" max="16" value="7" /></label>
+      <label class="ctl-inline"><span>Mẫu con (200–<span id="trainNMauMaxLabel">5000</span>)</span><input type="number" id="trainNMau" min="200" max="5000" value="1000" /></label>
+      <label class="ctl-switch"><input type="checkbox" id="trainStd" checked /><span>Chuẩn hóa Z-score</span></label>
+      <label class="ctl-switch ctl-switch-danger"><input type="checkbox" id="trainOutlier" /><span>Tiêm 1% ngoại lai</span></label>
+      <button class="btn-primary" id="trainStart" type="button">Bắt đầu huấn luyện</button>
+      <button class="btn-outline" id="trainStop" type="button" disabled>Dừng</button>
+    </div>
+
+    <div class="card">
+      <div class="progress-track"><div class="progress-fill" id="trainProgressBar" style="width:0%"></div></div>
+      <p class="inline-note" id="trainSummary">Sẵn sàng huấn luyện trên cấu hình nhỏ.</p>
+      <details class="accordion accordion-sub">
+        <summary>Xem nhật ký kỹ thuật (<span id="trainLogCount">0</span> dòng)</summary>
+        <pre class="log-box" id="trainLogBox"></pre>
+      </details>
+    </div>
+
+    <div class="kpi-row kpi-row-flat">
+      <div class="kpi-flat"><span class="kpi-label">Độ khớp ARI</span><span class="kpi-value" id="trainKpiAri">—</span></div>
+      <div class="kpi-flat"><span class="kpi-label">NMI</span><span class="kpi-value" id="trainKpiNmi">—</span></div>
+      <div class="kpi-flat"><span class="kpi-label">Hệ số bóng</span><span class="kpi-value" id="trainKpiSil">—</span></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="chart-title">Bảng chéo Giống × Cụm</div>
+        <div class="table-wrap table-wrap-scroll" id="trainCrossTableWrap"></div>
+      </div>
+      <div class="card">
+        <div class="chart-title">Precision / Recall / F1 theo từng giống</div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Giống</th><th>Precision</th><th>Recall</th><th>F1</th><th>Số hạt</th></tr></thead>
+            <tbody id="trainPrfTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ========================= TAB 4: BÁO CÁO THỰC NGHIỆM ========================= -->
+<section class="tabpanel" id="tab-report">
+
+  <div class="subtabs-row subtabs-row-top">
+    <button class="subtab is-active" data-subtab3="overview" type="button">Biểu đồ tổng quan</button>
+    <button class="subtab" data-subtab3="bytable" type="button">Bảng chi tiết theo k</button>
+    <button class="subtab" data-subtab3="tests" type="button">Wilcoxon &amp; Ward</button>
+    <span class="subtabs-spacer"></span>
+    <div class="csv-menu">
+      <button class="btn-outline" id="repCsvBtn" type="button">Tải CSV gốc ▾</button>
+      <div class="csv-menu-list" id="repCsvMenu" hidden>
+        <a href="/api/results/csv?table=bang_truoc_sau">Trước – Sau</a>
+        <a href="/api/results/csv?table=kiem_dinh_wilcoxon">Wilcoxon</a>
+        <a href="/api/results/csv?table=mo_rong_ward_quet_k">Ward (quét k)</a>
+        <a href="/api/results/csv?table=mo_rong_ward_7giong">Cây 7 giống</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="subtab-body is-active" data-subtab3-body="overview">
+    <div class="grid-2">
+      <div class="card">
+        <div class="chart-title">So sánh ARI giữa các phương pháp (± SD, k=7)</div>
+        <div class="chart-wrap chart-wrap-tall"><canvas id="cRepBars"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="chart-title">ARI &amp; Hệ số bóng (± SD) theo k = 2..16</div>
+        <div class="seg-control" id="repDimSeg">
+          <button class="seg-btn is-active" data-dim="16" type="button">Gốc d=16</button>
+          <button class="seg-btn" data-dim="4" type="button">PCA d=4</button>
+          <button class="seg-btn" data-dim="2" type="button">PCA d=2</button>
+        </div>
+        <div class="chart-wrap chart-wrap-tall"><canvas id="cRepCurve"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subtab-body" data-subtab3-body="bytable">
+    <div class="card">
+      <div class="table-wrap">
+        <table class="data-table sortable" id="repKTable">
+          <thead>
+            <tr>
+              <th data-sort="k">k</th>
+              <th data-sort="ari_pam">ARI PAM Sạch</th>
+              <th data-sort="ari_km">ARI K-Means Sạch</th>
+              <th data-sort="sil">Silhouette Sạch</th>
+              <th data-sort="ari_pam_out">ARI PAM (1% Nhiễu)</th>
+              <th data-sort="ari_km_out">ARI K-Means (1% Nhiễu)</th>
+              <th data-sort="d_pam">ΔARI PAM</th>
+              <th data-sort="d_km">ΔARI K-Means</th>
+            </tr>
+          </thead>
+          <tbody id="repKTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="subtab-body" data-subtab3-body="tests">
+    <div class="card">
+      <div class="chart-title">Kiểm định Wilcoxon ghép cặp (10 seeds, k = 7, α = 0,05)</div>
+      <div class="table-wrap table-wrap-scroll">
+        <table class="data-table">
+          <thead><tr><th>Phép so sánh</th><th>d</th><th>TB PAM</th><th>TB K-Means</th><th>Chênh lệch</th><th>Thống kê W</th><th>p-value</th><th>Có ý nghĩa</th></tr></thead>
+          <tbody id="repWilcoxonBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chart-title">Gom cụm phân cấp Ward &amp; Cắt cây (k = 2..15)</div>
+      <div class="table-wrap table-wrap-scroll">
+        <table class="data-table data-table-right">
+          <thead><tr><th>k</th><th>ARI</th><th>Hệ số bóng</th><th>Chiều cao cắt</th></tr></thead>
+          <tbody id="repWardBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+</main>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

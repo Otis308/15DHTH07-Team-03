@@ -1,0 +1,65 @@
+{
+  "so_hat_ward": 10888,
+  "k_tot_ari": 9,
+  "ari_k_tot": 0.6415800446280098,
+  "sil_k_tot": 0.23802113882168174,
+  "ari_k7": 0.571376037062305,
+  "sil_k7": 0.26858279559450243,
+  "cophenetic_7giong": 0.863891121666775,
+  "cophenetic_mau": 0.6069636617910911,
+  "n_mau_cophenetic": 3000,
+  "max_lech_scipy": 2.842170943040401e-14,
+  "cap_gan_nhat_ward": [
+    "DERMASON",
+    "SIRA"
+  ],
+  "chieu_cao_gop_dau_7giong": 2.019667503772397,
+  "so_nham_rf_cap_gan_nhat": 87,
+  "hang_nham_rf_trong_21_cap": 1,
+  "top5_cap_nham_rf": [
+    {
+      "cap": [
+        "DERMASON",
+        "SIRA"
+      ],
+      "so_nham_rf": 87
+    },
+    {
+      "cap": [
+        "BARBUNYA",
+        "CALI"
+      ],
+      "so_nham_rf": 29
+    },
+    {
+      "cap": [
+        "HOROZ",
+        "SIRA"
+      ],
+      "so_nham_rf": 21
+    },
+    {
+      "cap": [
+        "DERMASON",
+        "SEKER"
+      ],
+      "so_nham_rf": 20
+    },
+    {
+      "cap": [
+        "SEKER",
+        "SIRA"
+      ],
+      "so_nham_rf": 20
+    }
+  ],
+  "thu_tu_giong": [
+    "BARBUNYA",
+    "BOMBAY",
+    "CALI",
+    "DERMASON",
+    "HOROZ",
+    "SEKER",
+    "SIRA"
+  ]
+}

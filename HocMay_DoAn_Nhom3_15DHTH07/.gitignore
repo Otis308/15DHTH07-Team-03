@@ -1,0 +1,13 @@
+# Môi trường ảo & file biên dịch / cache tạm (không đưa lên kho mã)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.andromity/
+.claude/
+# Dữ liệu gốc tải từ UCI (quy ước 07b: không đưa data/raw lên kho mã)
+data/raw/DryBeanDataset/*
+!data/raw/DryBeanDataset/.gitkeep
+
+# Thư mục checkpoint tạm khi chạy thí nghiệm
+results/bang/checkpoints/
